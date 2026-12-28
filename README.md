@@ -111,4 +111,55 @@ Working code you understand beats clever code you can't explain. Good luck.
 
 ## Your notes
 
-_Write here._
+### How to run it
+
+```bash
+python data/generate.py --me yashodeep.rajput05@gmail.com   # makes data/reviews.csv (not in the repo)
+pip install -r requirements.txt                              # pytest, scikit-learn, numpy
+python -m pytest                                             # 24 tests: the 4 samples + my own
+python scripts/report.py                                     # weekly report for every week of my data
+python scripts/report.py 2026-09-28                          # one week
+python scripts/compare.py                                    # the numbers in RESEARCH.md
+python scripts/explore.py                                    # first look at the data
+```
+
+```python
+from reviews import classify, weekly_report
+classify(["great, only 90 minutes late 👏"])   # [{'theme': 'late_delivery', 'sentiment': 'negative'}]
+```
+
+**How it works.** `reviews/model.py` trains two small models (theme and sentiment) on the 600 labelled reviews the
+first time `classify` is called (about 0.2 seconds). Each turns a review into TF-IDF features from words and from
+3-5 letter pieces, so typos ("colld") and Hinglish spellings still match, and logistic regression picks the label.
+`reviews/rules.py` has keyword lists I wrote from my own reviews. If the theme model is less than 50% sure, the
+keyword rule decides (the first problem word in the review wins), and sarcasm about a problem is always negative.
+`weekly_report` keeps the 7 days from `week_start`, uses the given labels or classifies the rest in one batch,
+counts negative non-"other" reviews per theme, and returns the top 3 with the earliest review as the example.
+
+### What was hard and how I solved it
+
+- **Sarcasm** ("wow super fast delivery... just 75 mins"): happy words, negative meaning. I added a list of sarcasm
+  cues ("thanks for", "super fast", "very refreshing", 👏, 🙃) that force the sentiment to negative.
+- **Typos and Hinglish** ("thanda", "badtameezi", "hnag ho gaya"): plain word counts miss them, so the model also
+  uses character pieces.
+- **Two problems in one review**: the README says the first and main one counts. The model learns this from the
+  labels; when it is unsure, the "first problem word" rule decides. That added about 3 points of theme accuracy.
+- **Wrong labels from the intern**: I found some (listed in RESEARCH.md). I did not edit the data; I measured with
+  5-fold cross-validation as well so one unlucky split does not decide my choice.
+- **A fair comparison**: I kept 150 labelled reviews aside that no method trained on.
+
+### What I would improve with more time
+
+- Fix the wrong labels in a separate file of my own and label ~200 more reviews, especially two-problem reviews.
+- Handle "complains about *most*" (e.g. "app crashed and waited 100 mins"), not just "first".
+- Try a small LLM through `reviews/llm.py` (Ollama) only for reviews where the model is unsure, and compare cost.
+- Show the weekly report as a simple web page or email for the operations manager.
+
+### How I used AI tools
+
+I used **Claude (Anthropic)** a lot in this assignment, and I want to be clear about it. Claude read the
+assignment with me, explained the steps, and **wrote most of the code**: the classifier, the keyword rules, the
+comparison and report scripts, the tests, and first drafts of RESEARCH.md and these notes. My part was setting up
+the repository and data, running everything on my laptop, reading the reviews and the code until I understood
+each part, checking the numbers, and deciding what to submit. I can explain every function, and the video is
+recorded by me in my own words.
